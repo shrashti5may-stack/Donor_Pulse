@@ -115,6 +115,134 @@ def sync_donor_age(donor):
             donor['age'] = calc_age
     return donor
 
+def generate_donor_pass_token(donor):
+    import hashlib
+    if not donor or not isinstance(donor, dict):
+        return 'DP-PASS-GUEST'
+    existing = donor.get('passToken')
+    if existing and isinstance(existing, str) and existing.strip():
+        return existing.strip()
+    did = str(donor.get('id') or donor.get('_id') or 'DONOR')
+    bg = str(donor.get('bloodGroup') or '')
+    digest = hashlib.sha256(f"{did}|{bg}".encode('utf-8')).hexdigest()[:6].upper()
+    short_id = ''.join(c for c in did if c.isalnum())[-4:].upper() or 'DONR'
+    token = f"DP-PASS-{short_id}-{digest}"
+    donor['passToken'] = token
+    return token
+
+def compute_donor_recovery_summary(donor):
+    raw_last = donor.get('lastDonationDate')
+    if (not raw_last or 'first' in str(raw_last).lower()) and donor.get('donationHistory'):
+        hist = donor.get('donationHistory') or []
+        if hist and isinstance(hist, list) and isinstance(hist[0], dict):
+            raw_last = hist[0].get('date')
+
+    dt = parse_date_str(raw_last)
+    if not dt:
+        return {
+            "hasDonated": False,
+            "inRecovery": False,
+            "isEligible": True,
+            "daysRemaining": 0,
+            "daysElapsed": 90,
+            "recoveryDays": 90,
+            "lastDonationFormatted": "First-time Donor",
+            "nextEligibleDate": "Eligible Now",
+            "nextEligibleDateIso": None,
+            "statusText": "First-time Donor • Eligible Now"
+        }
+
+    now_dt = datetime.now(timezone.utc)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+
+    next_dt = dt + timedelta(days=90)
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    last_fmt = f"{dt.day} {months[dt.month - 1]} {dt.year}"
+    next_fmt = f"{next_dt.day} {months[next_dt.month - 1]} {next_dt.year}"
+    diff_secs = (next_dt - now_dt).total_seconds()
+    days_elapsed = max(0, int((now_dt - dt).total_seconds() // 86400))
+
+    if diff_secs <= 0:
+        return {
+            "hasDonated": True,
+            "inRecovery": False,
+            "isEligible": True,
+            "daysRemaining": 0,
+            "daysElapsed": days_elapsed,
+            "recoveryDays": 90,
+            "lastDonationFormatted": last_fmt,
+            "nextEligibleDate": f"Eligible Now (Cleared {next_fmt})",
+            "nextEligibleDateIso": next_dt.strftime('%Y-%m-%d'),
+            "statusText": f"90-Day Recovery Complete • Eligible Now"
+        }
+
+    days_remaining = max(1, int(math.ceil(diff_secs / 86400)))
+    return {
+        "hasDonated": True,
+        "inRecovery": True,
+        "isEligible": False,
+        "daysRemaining": days_remaining,
+        "daysElapsed": min(90, days_elapsed),
+        "recoveryDays": 90,
+        "lastDonationFormatted": last_fmt,
+        "nextEligibleDate": next_fmt,
+        "nextEligibleDateIso": next_dt.strftime('%Y-%m-%d'),
+        "statusText": f"In 90-Day Recovery • {days_remaining} day(s) remaining"
+    }
+
+def build_donor_pass_dossier(donor):
+    sync_donor_age(donor)
+    token = generate_donor_pass_token(donor)
+    recovery = compute_donor_recovery_summary(donor)
+    history = donor.get('donationHistory') if isinstance(donor.get('donationHistory'), list) else []
+    last5 = history[:5]
+    total_donations = max(int(donor.get('totalDonations') or 0), len(history))
+    dob = donor.get('dateOfBirth') or donor.get('dob') or None
+    return {
+        "fullName": donor.get('fullName') or donor.get('name') or 'Volunteer Donor',
+        "donorId": donor.get('id') or donor.get('_id'),
+        "passToken": token,
+        "profilePhoto": donor.get('profilePhoto') or 'images/avatars/donor-default.svg',
+        "dateOfBirth": dob,
+        "age": donor.get('age'),
+        "gender": donor.get('gender') or 'Not specified',
+        "phone": donor.get('phone') or '--',
+        "email": donor.get('email') or '--',
+        "bloodGroup": donor.get('bloodGroup') or '--',
+        "city": donor.get('city') or '',
+        "address": donor.get('address') or '',
+        "lastDonationDate": recovery["lastDonationFormatted"],
+        "nextEligibleDate": recovery["nextEligibleDate"],
+        "recoveryStatus": recovery,
+        "totalSuccessfulDonations": total_donations,
+        "last5Donations": last5,
+        "vitals": donor.get('vitals') or {},
+        "medicalHistory": donor.get('medicalHistory') or 'Pre-screened healthy donor. No clinical contraindications recorded.',
+        "verified": bool(donor.get('verified', True)),
+        "isAvailable": bool(donor.get('isAvailable', donor.get('availability', True)))
+    }
+
+def get_lan_ipv4():
+    import socket
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.2)
+        s.connect(('10.255.255.255', 1))
+        ip = s.getsockname()[0]
+        s.close()
+        if ip and not ip.startswith('127.'):
+            return ip
+    except Exception:
+        pass
+    try:
+        ip = socket.gethostbyname(socket.gethostname())
+        if ip and not ip.startswith('127.'):
+            return ip
+    except Exception:
+        pass
+    return '127.0.0.1'
+
 def sync_case_patient_age(case_obj):
     if not case_obj or not isinstance(case_obj, dict):
         return case_obj
@@ -259,6 +387,66 @@ class DonorPulseHTTPHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         clean_path = self.path.split('?')[0].split('#')[0]
 
+        # API: GET /api/network-info - Provides reachable LAN / public URL for scannable mobile QR links
+        if clean_path == '/api/network-info':
+            lan_ip = get_lan_ipv4()
+            public_url = os.environ.get('PUBLIC_WEBHOOK_BASE_URL', '').strip().rstrip('/')
+            if 'localhost' in public_url or '127.0.0.1' in public_url:
+                public_url = ''
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "success": True,
+                "lanIp": lan_ip,
+                "port": PORT,
+                "publicUrl": public_url
+            }).encode('utf-8'))
+            return
+
+        # API: GET /api/donor-pass/:id - Full verified clinical dossier upon QR scan
+        if clean_path.startswith('/api/donor-pass/'):
+            donor_id = urllib.parse.unquote(clean_path.replace('/api/donor-pass/', '').strip('/'))
+            query_str = self.path.split('?')[1].split('#')[0] if '?' in self.path else ''
+            q_params = urllib.parse.parse_qs(query_str)
+            req_token = (q_params.get('token') or [''])[0].strip()
+
+            matched = DB_DONORS.get(donor_id)
+            if not matched:
+                clean_q = donor_id.lower().replace(' ', '')
+                for d in DB_DONORS.values():
+                    if clean_q == str(d.get('id', '')).lower():
+                        matched = d
+                        break
+                if not matched:
+                    for d in DB_DONORS.values():
+                        if (clean_q in str(d.get('id', '')).lower() or
+                            clean_q in str(d.get('email', '')).lower() or
+                            clean_q in str(d.get('phone', '')).replace(' ', '').replace('-', '')):
+                            matched = d
+                            break
+
+            if matched:
+                dossier = build_donor_pass_dossier(matched)
+                token_valid = (not req_token) or (req_token == dossier['passToken'])
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "success": True,
+                    "verified": True,
+                    "tokenMatched": token_valid,
+                    "donor": matched,
+                    "passDossier": dossier
+                }).encode('utf-8'))
+                return
+            else:
+                self.send_response(404)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": "Donor pass record not found"}).encode('utf-8'))
+                return
+
         # API: GET /api/donors/current
         if clean_path in ('/api/donors/current', '/api/donor/current'):
             current_donor = DB_DONORS.get(CURRENT_ACTIVE_DONOR_ID)
@@ -266,6 +454,7 @@ class DonorPulseHTTPHandler(http.server.SimpleHTTPRequestHandler):
                 current_donor = list(DB_DONORS.values())[0]
             if current_donor:
                 sync_donor_age(current_donor)
+                generate_donor_pass_token(current_donor)
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
@@ -276,6 +465,7 @@ class DonorPulseHTTPHandler(http.server.SimpleHTTPRequestHandler):
         if clean_path == '/api/donors':
             for d in DB_DONORS.values():
                 sync_donor_age(d)
+                generate_donor_pass_token(d)
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
@@ -284,18 +474,24 @@ class DonorPulseHTTPHandler(http.server.SimpleHTTPRequestHandler):
 
         # API: GET /api/donors/:id
         if clean_path.startswith('/api/donors/'):
-            donor_id = clean_path.replace('/api/donors/', '').strip('/')
+            donor_id = urllib.parse.unquote(clean_path.replace('/api/donors/', '').strip('/'))
             matched = DB_DONORS.get(donor_id)
             if not matched:
                 clean_q = donor_id.lower().replace(' ', '')
                 for d in DB_DONORS.values():
-                    if (clean_q in str(d.get('id', '')).lower() or
-                        clean_q in str(d.get('email', '')).lower() or
-                        clean_q in str(d.get('phone', '')).replace(' ', '').replace('-', '')):
+                    if clean_q == str(d.get('id', '')).lower():
                         matched = d
                         break
+                if not matched:
+                    for d in DB_DONORS.values():
+                        if (clean_q in str(d.get('id', '')).lower() or
+                            clean_q in str(d.get('email', '')).lower() or
+                            clean_q in str(d.get('phone', '')).replace(' ', '').replace('-', '')):
+                            matched = d
+                            break
             if matched:
                 sync_donor_age(matched)
+                generate_donor_pass_token(matched)
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
@@ -421,7 +617,6 @@ class DonorPulseHTTPHandler(http.server.SimpleHTTPRequestHandler):
             q_params = {}
             if '?' in self.path:
                 try:
-                    import urllib.parse
                     q_params = urllib.parse.parse_qs(self.path.split('?')[1])
                     if 'since' in q_params:
                         since_ts = int(q_params['since'][0])
@@ -1153,6 +1348,7 @@ class DonorPulseHTTPHandler(http.server.SimpleHTTPRequestHandler):
                 "medicalHistory": body.get('medicalHistory') or 'Pre-screened verified donor. Clinical vitals within healthy standard range.',
                 "lastDonationDate": body.get('lastDonationDate') or 'First-time Donor',
                 "nextEligibleDate": "Eligible Now",
+                "profilePhoto": body.get('profilePhoto') or 'images/avatars/donor-default.svg',
                 "availability": body.get('availability', True) in (True, 'true', 'on', 1),
                 "radiusMiles": int(body.get('radiusMiles') or 10),
                 "totalDonations": int(body.get('totalDonations') or 0),
@@ -1173,6 +1369,9 @@ class DonorPulseHTTPHandler(http.server.SimpleHTTPRequestHandler):
                     "weight": "68 kg"
                 }
             }
+
+            generate_donor_pass_token(new_donor)
+            new_donor["nextEligibleDate"] = compute_donor_recovery_summary(new_donor)["nextEligibleDate"]
 
             CURRENT_ACTIVE_DONOR_ID = new_id
             DB_DONORS[new_id] = new_donor

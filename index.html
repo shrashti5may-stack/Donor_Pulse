@@ -1249,6 +1249,23 @@
         </div>
 
         <form id="form-donor-profile" class="flex flex-col gap-space-md pt-space-lg">
+          <!-- Profile Photograph Upload -->
+          <div class="p-space-sm rounded-xl bg-surface-container-low border border-surface-container flex flex-col sm:flex-row items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl overflow-hidden bg-surface-container border border-outline-variant/60 shrink-0 shadow-xs">
+              <img id="edit-donor-photo-preview" src="images/avatars/donor-default.svg" alt="Donor Profile Photograph" onerror="this.src='images/avatars/donor-default.svg'" class="w-full h-full object-cover"/>
+            </div>
+            <div class="flex-1 text-center sm:text-left">
+              <span class="font-label-md text-label-md text-on-surface font-bold block">Profile Photograph</span>
+              <p class="text-[11px] text-on-surface-variant">Displayed on your Universal Haemovigilance Pass QR verification pop-up.</p>
+            </div>
+            <label class="px-3.5 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5 shrink-0">
+              <span class="material-symbols-outlined text-[16px]">add_a_photo</span>
+              <span>Upload Photo</span>
+              <input id="edit-donor-photo-input" type="file" accept="image/*" class="hidden" onchange="window.handleDonorPhotoUpload(this, 'edit-donor-photo-preview', 'edit-donor-photo-data')"/>
+            </label>
+            <input type="hidden" id="edit-donor-photo-data" name="profilePhoto" value=""/>
+          </div>
+
           <!-- Credentials Section -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
             <div class="flex flex-col gap-space-xs">
@@ -1390,7 +1407,7 @@
           <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center gap-space-sm">
             <div class="relative">
               <div class="w-12 h-12 rounded-full overflow-hidden bg-surface-container">
-                <img alt="Donor Profile Avatar" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxoxeOTgUTACcAJVv7Tkj_BLOwRgmly1Ou3J2UHHxoAIZOBsRfFE6UpdgUzVzKmmr9HEg9dd0PuxhF6dFPbzV74wSIBkES7dgzGkUBGFq_7uLwG0FGAyRjQjNWgq6VrqMRkTO7iuV52RQbe232We8D2gdMes-9TBmrLLECxrZv69_iycZK_VoscJrCJUAxjIOMGyneWiwGPeAPcvWEgFJwHfeFKJkFqtxG6jxBQpriE0dfexREJgVa"/>
+                <img alt="Donor Profile Avatar" class="donor-avatar-img w-full h-full object-cover" src="images/avatars/donor-default.svg" onerror="this.src='images/avatars/donor-default.svg'"/>
               </div>
               <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-tertiary-container shadow-sm"></span>
             </div>
@@ -1947,9 +1964,14 @@
                 <p id="donor-vitals-pass-text" class="font-body-sm text-body-sm text-on-surface-variant">Instant clinical check-in QR code active. Verified vitals: Hemoglobin 14.8 g/dL (Normal).</p>
               </div>
             </div>
-            <div class="flex items-center gap-space-xs shrink-0 w-full sm:w-auto">
-              <button type="button" onclick="window.openDonorPassQRModal()" class="flex-1 sm:flex-none px-space-md py-2.5 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md font-semibold transition-colors shadow-sm cursor-pointer active:scale-98">
-                Show Pass QR
+            <div class="flex items-center gap-space-xs shrink-0 w-full sm:w-auto flex-wrap">
+              <button type="button" onclick="window.openDonorPassQRModal()" class="flex-1 sm:flex-none px-space-md py-2.5 rounded-xl bg-primary text-on-primary hover:bg-primary-container font-label-md text-label-md font-semibold transition-colors shadow-sm cursor-pointer active:scale-98 flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[17px]">qr_code_2</span>
+                <span>Show Pass QR</span>
+              </button>
+              <button type="button" onclick="window.openQRScannerModal()" class="flex-1 sm:flex-none px-space-md py-2.5 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md font-semibold transition-colors shadow-sm cursor-pointer active:scale-98 flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[17px]">qr_code_scanner</span>
+                <span>Scan QR</span>
               </button>
               <a href="#/donor-profile" class="flex-1 sm:flex-none px-space-md py-2.5 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md font-semibold transition-colors shadow-sm cursor-pointer active:scale-98 text-center">
                 Update Vitals
@@ -3360,6 +3382,22 @@
                 <span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[16px] text-secondary pointer-events-none">lock</span>
               </div>
             </div>
+            <!-- Line 3: Optional Profile Photograph -->
+            <div class="sm:col-span-2 flex items-center justify-between gap-3 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/40">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img id="reg-donor-photo-preview" src="images/avatars/donor-default.svg" alt="Profile Preview" class="w-10 h-10 rounded-xl object-cover border border-outline-variant/60 bg-white shrink-0"/>
+                <div class="min-w-0">
+                  <span class="text-xs font-semibold text-on-surface block">Profile Photograph (Optional)</span>
+                  <span class="text-[10.5px] text-on-surface-variant block truncate">Shown on your scannable Haemovigilance QR Pass</span>
+                </div>
+              </div>
+              <label class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold cursor-pointer transition-colors shrink-0 flex items-center gap-1">
+                <span class="material-symbols-outlined text-[15px]">upload</span>
+                <span>Choose Photo</span>
+                <input id="reg-donor-photo-input" type="file" accept="image/*" class="hidden" onchange="window.handleDonorPhotoUpload(this, 'reg-donor-photo-preview', 'reg-donor-photo-data')"/>
+              </label>
+              <input type="hidden" id="reg-donor-photo-data" name="profilePhoto" value=""/>
+            </div>
           </div>
         </div>
 
@@ -4383,22 +4421,32 @@
       <div class="rounded-2xl bg-gradient-to-b from-primary/5 via-surface-container-low to-surface-container-lowest p-4 sm:p-5 border border-primary/20 flex flex-col items-center text-center gap-3 shadow-sm relative overflow-hidden">
         <!-- Top Donor Badge -->
         <div class="flex items-center justify-between w-full text-xs">
-          <div class="flex items-center gap-1.5 font-bold text-on-surface">
-            <span class="w-2.5 h-2.5 rounded-full bg-primary animate-ping"></span>
-            <span id="qr-modal-donor-name" class="font-bold text-sm">Ananya Sharma</span>
+          <div class="flex items-center gap-2 font-bold text-on-surface min-w-0">
+            <span class="relative flex h-2.5 w-2.5 shrink-0">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+            </span>
+            <span id="qr-modal-donor-name" class="font-bold text-sm truncate">Volunteer Donor</span>
           </div>
-          <span id="qr-modal-blood-group" class="px-2.5 py-0.5 rounded-lg bg-primary text-white text-xs font-black shadow-xs">O- Universal Donor</span>
+          <span id="qr-modal-blood-group" class="px-2.5 py-0.5 rounded-lg bg-primary text-white text-xs font-black shadow-xs shrink-0">-- Donor</span>
         </div>
 
-        <!-- Demo QR Code Image Display with Glow & Scanning Frame -->
-        <div class="relative p-3 rounded-2xl bg-white shadow-md border-2 border-primary/30 flex items-center justify-center my-1 group">
-          <img id="donor-pass-qr-img" src="images/demo-donor-pass-qr.jpg" alt="Universal Haemovigilance Digital Pass QR Code" class="w-56 h-56 sm:w-64 sm:h-64 object-contain rounded-xl"/>
-          <div class="absolute inset-x-3 top-3 h-0.5 bg-gradient-to-r from-transparent via-red-500 to-transparent animate-pulse pointer-events-none opacity-75"></div>
-        </div>
+        <!-- Unique Working Scannable QR Code Display Card -->
+        <button type="button" onclick="window.openScannedDonorPopupForCurrent()" class="relative px-4 pt-3.5 pb-3 rounded-2xl bg-white shadow-md border-2 border-primary/30 flex flex-col items-center justify-center my-1 group cursor-pointer hover:border-primary transition-all focus:outline-none focus:ring-2 focus:ring-primary/40" title="Scan with phone camera or click to view verified donor pop-up">
+          <div class="relative flex items-center justify-center">
+            <canvas id="donor-pass-qr-canvas" width="220" height="220" class="w-48 h-48 sm:w-52 sm:h-52 block rounded-lg"></canvas>
+            <img id="donor-pass-qr-img" src="" alt="Universal Haemovigilance Digital Pass QR Code" class="hidden"/>
+            <div class="absolute inset-x-1 top-1 h-0.5 bg-gradient-to-r from-transparent via-red-500 to-transparent animate-pulse pointer-events-none opacity-75"></div>
+          </div>
+          <div class="mt-2 flex flex-col items-center text-center leading-tight">
+            <span class="font-headline-sm text-[11px] font-black tracking-wide text-on-surface uppercase">BLOOD DONOR IDENTIFICATION PASS</span>
+            <span class="text-[9.5px] text-on-surface-variant font-medium mt-0.5">Scan for Emergency Medical and Blood Type Information</span>
+          </div>
+        </button>
 
         <!-- QR Details & Token -->
         <div class="flex flex-col items-center gap-0.5">
-          <span class="font-mono text-xs font-bold text-primary tracking-wider" id="qr-modal-donor-id">ID: DONOR-8824-O • TOKEN: DP-PASS-88391</span>
+          <span class="font-mono text-xs font-bold text-primary tracking-wider" id="qr-modal-donor-id">ID: -- • TOKEN: --</span>
           <span class="text-[11px] text-on-surface-variant">Present at hospital triage desk / apheresis wing for instant fast-track entry.</span>
         </div>
 
@@ -4425,18 +4473,270 @@
       </div>
 
       <!-- Modal Footer Actions -->
-      <div class="flex items-center justify-between pt-2 border-t border-surface-container">
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-surface-container flex-wrap">
         <button type="button" onclick="window.downloadDonorPassQR()" class="px-3.5 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer">
           <span class="material-symbols-outlined text-[16px]">download</span>
           <span>Save QR</span>
         </button>
         <div class="flex items-center gap-2">
+          <button type="button" onclick="window.openScannedDonorPopupForCurrent()" class="px-3.5 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container border border-primary/25 text-primary text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer" title="Preview the pop-up page shown after scanning this QR code">
+            <span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+            <span>Test Scan Pop-Up</span>
+          </button>
           <button type="button" onclick="window.closeDonorPassQRModal()" class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-xs font-bold transition-all shadow-xs cursor-pointer">
             Done
           </button>
         </div>
       </div>
 
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCANNED QR PASS DONOR CLINICAL VERIFICATION POP-UP MODAL              -->
+  <!-- ===================================================================== -->
+  <div id="modal-scanned-donor-profile" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-inverse-surface/80 backdrop-blur-md overflow-y-auto" onclick="if(event.target === this) window.closeScannedDonorPopup()">
+    <div class="bg-surface-container-lowest text-on-surface rounded-3xl max-w-3xl w-full shadow-2xl border border-outline-variant/60 overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[94vh] flex flex-col my-auto">
+
+      <!-- Pop-Up Header -->
+      <div class="bg-gradient-to-r from-primary via-[#A30202] to-[#7D0202] px-5 sm:px-7 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[24px]">qr_code_scanner</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-headline-sm text-base sm:text-lg font-extrabold tracking-tight">Haemovigilance Pass Scanned</h3>
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/40 text-[11px] font-bold uppercase tracking-wider">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span> Verified Donor Record
+              </span>
+            </div>
+            <p class="text-xs text-white/85 truncate mt-0.5">Live Emergency Triage Identification &amp; Donation Eligibility Dossier</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="scan-popup-external-link" href="donor-pass.html" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold flex items-center gap-1 transition-colors" title="Open standalone pass URL">
+            <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+            <span class="hidden sm:inline">Open Page</span>
+          </a>
+          <button type="button" onclick="window.closeScannedDonorPopup()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer" title="Close Pop-Up">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pop-Up Scrollable Body -->
+      <div class="p-5 sm:p-7 overflow-y-auto flex flex-col gap-5">
+
+        <!-- 1. Identity Header: Profile Photograph, Full Name, Unique Donor ID, DOB, Mob. No., Blood Grp -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-surface-container-low border border-outline-variant/60 flex flex-col sm:flex-row items-center sm:items-stretch justify-between gap-4">
+          <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left min-w-0">
+            <!-- Profile Photograph -->
+            <div class="relative shrink-0">
+              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-primary/30 shadow-md bg-white">
+                <img id="scan-popup-photo" src="images/avatars/donor-default.svg" alt="Donor Profile Photograph" onerror="this.src='images/avatars/donor-default.svg'" class="w-full h-full object-cover"/>
+              </div>
+              <span class="absolute -bottom-1.5 -right-1.5 px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold shadow flex items-center gap-0.5">
+                <span class="material-symbols-outlined text-[12px]">verified</span> Verified
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-1 min-w-0">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-secondary">Registered Blood Donor</span>
+              <h2 id="scan-popup-full-name" class="font-headline-md text-xl sm:text-2xl font-extrabold text-on-surface leading-tight">--</h2>
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-0.5">
+                <span id="scan-popup-donor-id" class="px-2.5 py-0.5 rounded-lg bg-white border border-outline-variant font-mono text-xs font-bold text-primary">ID: --</span>
+                <span id="scan-popup-pass-token" class="px-2.5 py-0.5 rounded-lg bg-surface-container font-mono text-[11px] font-semibold text-on-surface-variant">TOKEN: --</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs text-on-surface-variant mt-1.5">
+                <span class="flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[15px] text-primary">cake</span>
+                  <span>DOB: <strong id="scan-popup-dob" class="text-on-surface">--</strong></span>
+                </span>
+                <span class="flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[15px] text-primary">call</span>
+                  <span>Mob. No.: <a id="scan-popup-phone" href="#" class="font-bold text-on-surface hover:text-primary underline decoration-outline-variant">--</a></span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Blood Group & Total Successful Donations -->
+          <div class="flex sm:flex-col items-center justify-center gap-2.5 sm:gap-2 shrink-0 w-full sm:w-36">
+            <div class="flex-1 sm:flex-none w-full p-3 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-white text-center shadow-md">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-white/85 block">Blood Group</span>
+              <span id="scan-popup-blood-group" class="font-headline-lg text-3xl font-black tracking-tight block leading-none mt-1">--</span>
+              <span id="scan-popup-blood-note" class="text-[10px] text-white/90 block mt-1">Verified Rh</span>
+            </div>
+            <div class="flex-1 sm:flex-none w-full px-3 py-2 rounded-xl bg-white border border-outline-variant text-center">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block">Total Donations</span>
+              <span id="scan-popup-total-donations" class="font-headline-sm text-xl font-extrabold text-primary">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Dates & Recovery Period Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/60 flex flex-col justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px] text-primary">event_repeat</span>
+              Last Donation Date
+            </span>
+            <span id="scan-popup-last-donation" class="font-title-md text-base font-extrabold text-on-surface mt-1.5">--</span>
+            <span class="text-[11px] text-on-surface-variant mt-0.5">Recorded clinical date</span>
+          </div>
+
+          <div id="scan-popup-recovery-card" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px]">event_available</span>
+              Next Eligible Date (90d Recovery)
+            </span>
+            <span id="scan-popup-next-eligible" class="font-title-md text-base font-extrabold text-emerald-700 mt-1.5">--</span>
+            <span id="scan-popup-recovery-note" class="text-[11px] text-emerald-700 font-semibold mt-0.5">90-day biological recovery interval</span>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/60 flex flex-col justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px] text-primary">workspace_premium</span>
+              Total Successful Donations
+            </span>
+            <span id="scan-popup-total-summary" class="font-title-md text-base font-extrabold text-primary mt-1.5">0 Donations</span>
+            <span id="scan-popup-lives-saved" class="text-[11px] text-on-surface-variant mt-0.5">Attested Haemovigilance Record</span>
+          </div>
+        </div>
+
+        <!-- 3. Relevant Medical Info & Clinical Vitals -->
+        <div class="p-4 rounded-2xl bg-white border border-outline-variant/70 flex flex-col gap-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h4 class="font-title-md text-sm font-extrabold text-on-surface flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px] text-primary">medical_information</span>
+              <span>Relevant Clinical &amp; Medical Information</span>
+            </h4>
+            <span id="scan-popup-avail-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Eligible &amp; Available</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/50">
+              <span class="text-[10px] font-bold uppercase text-on-surface-variant block">Hemoglobin</span>
+              <span id="scan-popup-hemo" class="font-bold text-sm text-on-surface mt-0.5 block">--</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/50">
+              <span class="text-[10px] font-bold uppercase text-on-surface-variant block">Blood Pressure</span>
+              <span id="scan-popup-bp" class="font-bold text-sm text-on-surface mt-0.5 block">--</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/50">
+              <span class="text-[10px] font-bold uppercase text-on-surface-variant block">Pulse Rate</span>
+              <span id="scan-popup-pulse" class="font-bold text-sm text-on-surface mt-0.5 block">--</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/50">
+              <span class="text-[10px] font-bold uppercase text-on-surface-variant block">Weight / Gender</span>
+              <span id="scan-popup-weight-gender" class="font-bold text-sm text-on-surface mt-0.5 block">--</span>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-surface-container-low/70 border border-outline-variant/50 text-xs">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">Medical Screening Notes &amp; Location</span>
+            <p id="scan-popup-medical-notes" class="text-on-surface font-medium leading-relaxed">--</p>
+            <p class="text-[11px] text-on-surface-variant mt-1.5 flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px] text-primary">location_on</span>
+              <span id="scan-popup-address">--</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- 4. Last 5 Donations History -->
+        <div class="p-4 rounded-2xl bg-white border border-outline-variant/70 flex flex-col gap-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h4 class="font-title-md text-sm font-extrabold text-on-surface flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px] text-primary">history</span>
+              <span>Last 5 Donations History</span>
+            </h4>
+            <span class="text-[11px] text-on-surface-variant font-semibold">Up to 5 most recent verified records</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-outline-variant text-[10px] uppercase tracking-wider text-on-surface-variant font-bold bg-surface-container-low">
+                  <th class="py-2 px-3 rounded-tl-lg">Date</th>
+                  <th class="py-2 px-3">Hospital / Blood Centre</th>
+                  <th class="py-2 px-3">Component / Units</th>
+                  <th class="py-2 px-3 rounded-tr-lg text-right">Attestation</th>
+                </tr>
+              </thead>
+              <tbody id="scan-popup-history-body" class="divide-y divide-surface-container"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Pop-Up Footer -->
+      <div class="px-5 sm:px-7 py-3.5 bg-surface-container-low border-t border-outline-variant/60 flex items-center justify-between gap-3 shrink-0">
+        <span class="text-[11px] text-on-surface-variant flex items-center gap-1">
+          <span class="material-symbols-outlined text-[15px] text-emerald-600">verified_user</span>
+          <span>NABH, CDSCO &amp; e-RaktKosh Verified</span>
+        </span>
+        <button type="button" onclick="window.closeScannedDonorPopup()" class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs cursor-pointer">
+          Close Pop-Up
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- QR CODE SCANNER MODAL (CAMERA / QR IMAGE UPLOAD / DONOR ID VERIFY)    -->
+  <!-- ===================================================================== -->
+  <div id="modal-qr-scanner" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-inverse-surface/75 backdrop-blur-md overflow-y-auto" onclick="if(event.target === this) window.closeQRScannerModal()">
+    <div class="bg-surface-container-lowest text-on-surface rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4 border border-outline-variant/50 animate-in fade-in zoom-in duration-200">
+      <div class="flex items-start justify-between border-b border-surface-container-high pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[24px]">qr_code_scanner</span>
+          </div>
+          <div>
+            <h3 class="font-headline-sm text-base font-bold text-on-surface">Scan Haemovigilance Pass QR</h3>
+            <p class="text-xs text-on-surface-variant">Camera scan, QR image upload, or quick Donor ID lookup</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeQRScannerModal()" class="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant cursor-pointer">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Camera Viewport -->
+      <div class="rounded-2xl bg-black/90 relative overflow-hidden aspect-video flex items-center justify-center border border-outline-variant">
+        <video id="qr-scanner-video" class="w-full h-full object-cover hidden" playsinline muted></video>
+        <div id="qr-scanner-placeholder" class="text-center p-4 text-white/80 flex flex-col items-center gap-2">
+          <span class="material-symbols-outlined text-[36px] text-white/60">photo_camera</span>
+          <span class="text-xs">Start camera or upload a saved Pass QR image to decode and open donor verification pop-up.</span>
+        </div>
+        <div class="absolute inset-6 border-2 border-dashed border-emerald-400/60 rounded-xl pointer-events-none"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="window.startCameraQRScan()" class="py-2.5 px-3 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">videocam</span>
+          <span>Start Camera</span>
+        </button>
+        <label class="py-2.5 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">upload_file</span>
+          <span>Upload QR Image</span>
+          <input id="qr-upload-input" type="file" accept="image/*" class="hidden" onchange="window.handleQRImageUploadScan(this)"/>
+        </label>
+      </div>
+
+      <!-- Manual Donor ID / QR URL Verification Fallback -->
+      <form onsubmit="event.preventDefault(); window.verifyDonorPassInput();" class="pt-3 border-t border-surface-container flex flex-col gap-2">
+        <label class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant" for="qr-manual-lookup-input">Or Paste Scanned QR URL / Enter Donor ID</label>
+        <div class="flex gap-2">
+          <input id="qr-manual-lookup-input" type="text" placeholder="e.g. DNR-4821, D-AS-01, or scanned URL" class="flex-1 h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-xs font-medium text-on-surface focus:ring-2 focus:ring-primary focus:outline-none"/>
+          <button type="submit" class="px-4 h-10 rounded-xl bg-surface-container-high hover:bg-primary hover:text-white text-on-surface text-xs font-bold transition-colors cursor-pointer">
+            Verify
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -4508,99 +4808,6 @@
           <button onclick="window.downloadCertificateFromModal()" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-label-md text-sm font-semibold shadow-md transition-all active:scale-98 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">download</span>
             <span>Download Certificate</span>
-          </button>
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- UNIVERSAL HAEMOVIGILANCE DIGITAL PASS QR MODAL                       -->
-  <!-- ===================================================================== -->
-  <div id="modal-donor-pass-qr" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-inverse-surface/75 backdrop-blur-md overflow-y-auto">
-    <div class="bg-surface-container-lowest rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl flex flex-col gap-5 relative border border-surface-container-high animate-in fade-in zoom-in duration-200 max-h-[92vh] overflow-y-auto">
-      
-      <!-- Modal Header -->
-      <div class="flex items-start justify-between border-b border-surface-container-high pb-4">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner shrink-0">
-            <span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">qr_code_2</span>
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-headline-sm text-lg sm:text-xl font-bold text-on-surface">Digital Haemovigilance Pass</h3>
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-label-badge text-xs font-bold uppercase tracking-wider">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Active Check-In
-              </span>
-            </div>
-            <p id="pass-modal-donor-meta" class="font-body-sm text-xs sm:text-sm text-on-surface-variant mt-0.5">
-              Verified Volunteer Donor • Digital Medical Pass
-            </p>
-          </div>
-        </div>
-        <button type="button" onclick="window.closeDonorPassQRModal()" class="w-9 h-9 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer shrink-0" aria-label="Close QR Modal">
-          <span class="material-symbols-outlined text-[22px]">close</span>
-        </button>
-      </div>
-
-      <!-- QR Presentation Container -->
-      <div class="flex flex-col items-center justify-center bg-gradient-to-b from-surface-container-low to-surface-container-lowest p-5 rounded-2xl border border-surface-container-high relative overflow-hidden shadow-inner text-center">
-        <!-- Verified Header Banner inside Card -->
-        <div class="w-full flex items-center justify-between pb-3 mb-3 border-b border-surface-container text-xs text-on-surface-variant font-mono">
-          <span class="flex items-center gap-1.5 font-sans font-semibold text-primary">
-            <span class="material-symbols-outlined text-[16px]">verified</span> ISO 15189 Validated
-          </span>
-          <span class="px-2 py-0.5 rounded bg-surface-container text-[11px] font-bold">TOKEN: HAEMO-8924-O</span>
-        </div>
-
-        <!-- QR Image Display with Medical Scanner Border -->
-        <div class="relative p-3 bg-white rounded-2xl shadow-lg border-2 border-primary/20 ring-4 ring-primary/5 group">
-          <img id="pass-modal-qr-img" src="images/demo-donor-pass-qr.jpg" alt="Donor Universal Digital Pass QR Code" class="w-56 h-56 sm:w-64 sm:h-64 object-contain rounded-xl mx-auto block transition-transform duration-200 group-hover:scale-[1.02]" />
-          <!-- Scan Line Accent -->
-          <div class="absolute inset-x-3 top-3 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent opacity-75"></div>
-        </div>
-
-        <p class="font-body-sm text-xs text-on-surface-variant mt-4 max-w-sm">
-          Scan this pass at any participating hospital triage bay, mobile blood unit, or apheresis station for immediate donor intake and record lookup.
-        </p>
-      </div>
-
-      <!-- Verified Vitals Snapshot Grid -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-surface-container-low p-3.5 rounded-2xl border border-surface-container-high text-body-sm">
-        <div class="flex flex-col p-2 bg-surface-container-lowest rounded-xl border border-surface-container-high/60">
-          <span class="text-on-surface-variant text-[10px] font-label-badge uppercase tracking-wider font-semibold">Blood Group</span>
-          <span id="pass-modal-blood" class="font-bold text-primary text-sm mt-0.5">O Negative</span>
-        </div>
-        <div class="flex flex-col p-2 bg-surface-container-lowest rounded-xl border border-surface-container-high/60">
-          <span class="text-on-surface-variant text-[10px] font-label-badge uppercase tracking-wider font-semibold">Hemoglobin</span>
-          <span id="pass-modal-hb" class="font-bold text-on-surface text-sm mt-0.5">14.8 g/dL</span>
-        </div>
-        <div class="flex flex-col p-2 bg-surface-container-lowest rounded-xl border border-surface-container-high/60">
-          <span class="text-on-surface-variant text-[10px] font-label-badge uppercase tracking-wider font-semibold">Blood Pressure</span>
-          <span id="pass-modal-bp" class="font-bold text-on-surface text-sm mt-0.5">118/76 mmHg</span>
-        </div>
-        <div class="flex flex-col p-2 bg-surface-container-lowest rounded-xl border border-surface-container-high/60">
-          <span class="text-on-surface-variant text-[10px] font-label-badge uppercase tracking-wider font-semibold">Status</span>
-          <span id="pass-modal-status" class="font-bold text-emerald-600 text-sm mt-0.5 flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Eligible
-          </span>
-        </div>
-      </div>
-
-      <!-- Modal Actions Footer -->
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-surface-container-high">
-        <div class="flex items-center gap-1.5 text-xs text-on-surface-variant">
-          <span class="material-symbols-outlined text-[16px] text-primary">security</span>
-          <span>Encrypted with 256-bit HaemoVigil token</span>
-        </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <button type="button" onclick="window.downloadDonorPassQR()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-sm font-semibold transition-all cursor-pointer">
-            <span class="material-symbols-outlined text-[18px]">download</span>
-            <span>Download Pass</span>
-          </button>
-          <button type="button" onclick="window.closeDonorPassQRModal()" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-label-md text-sm font-semibold shadow-md transition-all active:scale-98 cursor-pointer">
-            <span>Done</span>
           </button>
         </div>
       </div>
@@ -5539,7 +5746,8 @@
   <script src="js/audio.js?v=20261104_history_aligned_v9"></script>
   <script src="js/store.js?v=20261104_history_aligned_v9"></script>
   <script src="js/router.js?v=20261104_history_aligned_v9"></script>
-  <script src="js/app.js?v=20261125_telephony_voice_sms_v1"></script>
+  <script src="js/qrcode-gen.js?v=20261201_qr_pass_v1"></script>
+  <script src="js/app.js?v=20261201_qr_pass_v1"></script>
   <script src="js/blood-cells.js?v=20261104_history_aligned_v9"></script>
 
   <!-- Global Direct Action Handler for Critical UI Buttons -->

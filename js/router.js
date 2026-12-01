@@ -14,6 +14,7 @@ class PulseRouter {
       'donor-register': 'view-role-selection',
       'donor-profile': 'view-donor-profile',
       'donor-dashboard': 'view-donor-dashboard',
+      'donor-pass': 'view-donor-dashboard',
       'nearby-requests': 'view-donor-dashboard',
       'dashboard/requests': 'view-donor-dashboard',
       'donor-dashboard/requests': 'view-donor-dashboard',
@@ -185,6 +186,15 @@ class PulseRouter {
           window.openRequestModal();
         }
       }, 50);
+    }
+
+    // Handle donor pass QR popup route
+    if (path === 'donor-pass' && params && params.id) {
+      setTimeout(() => {
+        if (window.openScannedDonorPopupById) {
+          window.openScannedDonorPopupById(params.id, params.token || '');
+        }
+      }, 120);
     }
 
     // Handle donor register modal route

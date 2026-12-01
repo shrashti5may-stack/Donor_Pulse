@@ -46,23 +46,19 @@
         "transitMode": "\ud83d\ude97 Emergency Vehicle Corridor",
         "progressPct": 65,
         "landmark": "1.5 km away \u2022 Crossing Metro Junction",
-<<<<<<< HEAD
         "confirmedAt": "2026-11-04T13:41:23.718562+00:00"
-=======
-        "confirmedAt": "2026-11-04T12:06:23.357603+00:00"
       },
       {
         "id": "DNR-4821",
         "name": "Arjun Nair",
         "fullName": "Arjun Nair",
         "bloodGroup": "O-",
-        "phone": "+91 9528033454",
+        "phone": "+91 9258011799",
         "distance": 1.5,
         "liveEta": "15 mins",
         "confirmed": true,
         "pledgedVia": "IVR_KEYPAD_1",
         "confirmedAt": "15:26:32"
->>>>>>> 0a7e0e275d91743c04939b4a3f5de22ff67f8088
       }
     ],
     "verificationProof": {
@@ -78,14 +74,10 @@
       "fraudRiskScore": "0.0%",
       "verifiedAt": "Today",
       "issuer": "Metro Trauma Blood Centre"
-<<<<<<< HEAD
-    }
-=======
     },
     "patientDob": "1996-05-18",
     "dateOfBirth": "1996-05-18",
     "status": "Donor En Route"
->>>>>>> 0a7e0e275d91743c04939b4a3f5de22ff67f8088
   },
   {
     "id": "CASE-9042",
@@ -1373,8 +1365,6 @@
         "transitStatus": "\ud83d\udcde Ringing / Awaiting Confirmation",
         "liveEta": "79 mins"
       }
-<<<<<<< HEAD
-=======
     ],
     "patientDob": "1994-05-18",
     "dateOfBirth": "1994-05-18"
@@ -2132,7 +2122,6 @@
         "transitStatus": "\ud83d\udcde Ringing / Awaiting Confirmation",
         "liveEta": "39 mins"
       }
->>>>>>> 0a7e0e275d91743c04939b4a3f5de22ff67f8088
     ]
   }
 ]

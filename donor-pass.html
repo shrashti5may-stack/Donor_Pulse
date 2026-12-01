@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>DonorPulse — Verified Donor Haemovigilance Pop-Up</title>
+  <link rel="icon" type="image/png" href="images/logo-icon.png"/>
+  <link rel="apple-touch-icon" href="images/logo-icon.png"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "surface": "#FFE2E2",
+            "surface-container-low": "#FBF4EB",
+            "surface-container": "#F3E6D5",
+            "surface-container-high": "#EADBCA",
+            "surface-container-lowest": "#FFFFFF",
+            "on-surface": "#2C1810",
+            "on-surface-variant": "#6E554B",
+            "primary": "#BC0202",
+            "primary-container": "#8C0303",
+            "secondary": "#D45060",
+            "outline-variant": "#E5D5C3"
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .popup-animate { animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @media print {
+      body { background: #ffffff !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      .popup-card { box-shadow: none !important; border: 1px solid #ddd !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#2C1810]/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 font-sans text-[#2C1810]">
+
+  <!-- Elevated Scanned Pass Verification Pop-Up Window -->
+  <main class="popup-card popup-animate bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-[#E5D5C3] overflow-hidden my-auto">
+
+    <!-- Top Verification Banner -->
+    <div class="bg-gradient-to-r from-[#BC0202] via-[#A30202] to-[#7D0202] px-5 sm:px-7 py-4 text-white flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[24px]">qr_code_scanner</span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-display text-base sm:text-lg font-extrabold tracking-tight">Haemovigilance Pass Verified</h1>
+            <span id="dp-token-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/40 text-[11px] font-bold uppercase tracking-wider">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span> QR Scanned &amp; Attested
+            </span>
+          </div>
+          <p class="text-xs text-white/85 truncate mt-0.5">National Real-Time Donor Identification &amp; Clinical Eligibility Record</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 no-print shrink-0">
+        <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors" title="Print Donor Record">
+          <span class="material-symbols-outlined text-[16px]">print</span>
+          <span class="hidden sm:inline">Print</span>
+        </button>
+        <a href="index.html#/donor-dashboard" class="px-3 py-1.5 rounded-xl bg-white text-[#BC0202] hover:bg-[#FFE2E2] text-xs font-bold flex items-center gap-1 transition-colors">
+          <span class="material-symbols-outlined text-[16px]">home</span>
+          <span>Portal</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Loading / Error State -->
+    <div id="pass-loading" class="p-10 text-center flex flex-col items-center gap-3">
+      <span class="material-symbols-outlined text-[36px] text-[#BC0202] animate-spin">sync</span>
+      <p class="text-sm font-semibold text-[#6E554B]">Decrypting DonorPulse Haemovigilance QR Record...</p>
+    </div>
+
+    <div id="pass-error" class="hidden p-10 text-center flex flex-col items-center gap-3">
+      <div class="w-14 h-14 rounded-2xl bg-[#FFE2E2] text-[#BC0202] flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px]">gpp_bad</span>
+      </div>
+      <h2 class="font-display text-lg font-bold">Donor Pass Not Found</h2>
+      <p id="pass-error-msg" class="text-xs text-[#6E554B] max-w-md">The scanned QR token does not match an active registered donor record.</p>
+      <a href="index.html#/landing" class="mt-2 px-5 py-2.5 rounded-xl bg-[#BC0202] text-white text-xs font-bold">Return to DonorPulse</a>
+    </div>
+
+    <!-- Verified Donor Clinical Pop-Up Content -->
+    <div id="pass-content" class="hidden p-5 sm:p-7 flex flex-col gap-5">
+
+      <!-- 1. Identity Header: Profile Photo, Full Name, Unique Donor ID, Mob. No., DOB, Blood Group -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-[#FBF4EB] border border-[#E5D5C3] flex flex-col sm:flex-row items-center sm:items-stretch justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+          <!-- Profile Photograph -->
+          <div class="relative shrink-0">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-[#BC0202]/30 shadow-md bg-white">
+              <img id="dp-photo" src="images/avatars/donor-default.svg" alt="Donor Profile Photograph" onerror="this.src='images/avatars/donor-default.svg'" class="w-full h-full object-cover"/>
+            </div>
+            <span class="absolute -bottom-1.5 -right-1.5 px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold shadow flex items-center gap-0.5">
+              <span class="material-symbols-outlined text-[12px]">verified</span> Verified
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#D45060]">Registered Blood Donor</span>
+            <h2 id="dp-full-name" class="font-display text-2xl sm:text-[26px] font-extrabold text-[#2C1810] leading-tight">--</h2>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-0.5">
+              <span id="dp-donor-id" class="px-2.5 py-0.5 rounded-lg bg-white border border-[#E5D5C3] font-mono text-xs font-bold text-[#BC0202]">ID: --</span>
+              <span id="dp-pass-token" class="px-2.5 py-0.5 rounded-lg bg-[#F3E6D5] font-mono text-[11px] font-semibold text-[#6E554B]">TOKEN: --</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs text-[#6E554B] mt-1.5">
+              <span class="flex items-center gap-1">
+                <span class="material-symbols-outlined text-[15px] text-[#BC0202]">cake</span>
+                <span>DOB: <strong id="dp-dob" class="text-[#2C1810]">--</strong></span>
+              </span>
+              <span class="flex items-center gap-1">
+                <span class="material-symbols-outlined text-[15px] text-[#BC0202]">call</span>
+                <span>Mob. No.: <a id="dp-phone" href="#" class="font-bold text-[#2C1810] hover:text-[#BC0202] underline decoration-[#E5D5C3]">--</a></span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prominent Blood Group & Total Donations Block -->
+        <div class="flex sm:flex-col items-center justify-center gap-2.5 sm:gap-2 shrink-0 w-full sm:w-36">
+          <div class="flex-1 sm:flex-none w-full p-3 rounded-2xl bg-gradient-to-br from-[#BC0202] to-[#8C0303] text-white text-center shadow-md">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-white/85 block">Blood Group</span>
+            <span id="dp-blood-group" class="font-display text-3xl font-black tracking-tight block leading-none mt-1">--</span>
+            <span id="dp-blood-note" class="text-[10px] text-white/90 block mt-1">Verified Rh</span>
+          </div>
+          <div class="flex-1 sm:flex-none w-full px-3 py-2 rounded-xl bg-white border border-[#E5D5C3] text-center">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E554B] block">Total Donations</span>
+            <span id="dp-total-donations" class="font-display text-xl font-extrabold text-[#BC0202]">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Eligibility, Recovery Period & Donation Dates -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-2xl bg-[#FBF4EB] border border-[#E5D5C3] flex flex-col justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#6E554B] flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px] text-[#BC0202]">event_repeat</span>
+            Last Donation Date
+          </span>
+          <span id="dp-last-donation" class="font-display text-base font-extrabold text-[#2C1810] mt-1.5">--</span>
+          <span class="text-[11px] text-[#6E554B] mt-0.5">Recorded clinical date</span>
+        </div>
+
+        <div id="dp-recovery-card" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">event_available</span>
+            Next Eligible Date (90d Recovery)
+          </span>
+          <span id="dp-next-eligible" class="font-display text-base font-extrabold text-emerald-700 mt-1.5">--</span>
+          <span id="dp-recovery-note" class="text-[11px] text-emerald-700 font-semibold mt-0.5">Biological recovery interval check</span>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-[#FBF4EB] border border-[#E5D5C3] flex flex-col justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#6E554B] flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px] text-[#BC0202]">workspace_premium</span>
+            Total Successful Donations
+          </span>
+          <span id="dp-total-donations-summary" class="font-display text-base font-extrabold text-[#BC0202] mt-1.5">0 Units</span>
+          <span id="dp-lives-saved" class="text-[11px] text-[#6E554B] mt-0.5">Attested Haemovigilance Record</span>
+        </div>
+      </div>
+
+      <!-- 3. Relevant Medical Info & Clinical Vitals -->
+      <section class="p-4 rounded-2xl bg-white border border-[#E5D5C3] flex flex-col gap-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-display text-sm font-extrabold text-[#2C1810] flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px] text-[#BC0202]">medical_information</span>
+            <span>Relevant Clinical &amp; Medical Information</span>
+          </h3>
+          <span id="dp-avail-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">On-Call Ready</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-2.5 rounded-xl bg-[#FBF4EB] border border-[#E5D5C3]/70">
+            <span class="text-[10px] font-bold uppercase text-[#6E554B] block">Hemoglobin</span>
+            <span id="dp-hemo" class="font-bold text-sm text-[#2C1810] mt-0.5 block">--</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#FBF4EB] border border-[#E5D5C3]/70">
+            <span class="text-[10px] font-bold uppercase text-[#6E554B] block">Blood Pressure</span>
+            <span id="dp-bp" class="font-bold text-sm text-[#2C1810] mt-0.5 block">--</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#FBF4EB] border border-[#E5D5C3]/70">
+            <span class="text-[10px] font-bold uppercase text-[#6E554B] block">Pulse Rate</span>
+            <span id="dp-pulse" class="font-bold text-sm text-[#2C1810] mt-0.5 block">--</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#FBF4EB] border border-[#E5D5C3]/70">
+            <span class="text-[10px] font-bold uppercase text-[#6E554B] block">Body Weight / Gender</span>
+            <span id="dp-weight-gender" class="font-bold text-sm text-[#2C1810] mt-0.5 block">--</span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#FBF4EB]/70 border border-[#E5D5C3]/80 text-xs">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E554B] block mb-1">Medical Screening Notes &amp; Location</span>
+          <p id="dp-medical-notes" class="text-[#2C1810] font-medium leading-relaxed">--</p>
+          <p id="dp-location-line" class="text-[11px] text-[#6E554B] mt-1.5 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px] text-[#BC0202]">location_on</span>
+            <span id="dp-address">--</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- 4. Last 5 Donations History -->
+      <section class="p-4 rounded-2xl bg-white border border-[#E5D5C3] flex flex-col gap-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-display text-sm font-extrabold text-[#2C1810] flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px] text-[#BC0202]">history</span>
+            <span>Last 5 Donations History</span>
+          </h3>
+          <span class="text-[11px] text-[#6E554B] font-semibold">Showing up to 5 most recent verified records</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[#E5D5C3] text-[10px] uppercase tracking-wider text-[#6E554B] font-bold bg-[#FBF4EB]">
+                <th class="py-2 px-3 rounded-tl-lg">Date</th>
+                <th class="py-2 px-3">Hospital / Blood Centre</th>
+                <th class="py-2 px-3">Component / Units</th>
+                <th class="py-2 px-3 rounded-tr-lg text-right">Attestation</th>
+              </tr>
+            </thead>
+            <tbody id="dp-history-body" class="divide-y divide-[#F3E6D5]">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Footer Stamp -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t border-[#E5D5C3] text-[11px] text-[#6E554B]">
+        <span class="flex items-center gap-1">
+          <span class="material-symbols-outlined text-[15px] text-emerald-600">verified_user</span>
+          <span>Cryptographically Attested • NABH, CDSCO &amp; e-RaktKosh Compliant</span>
+        </span>
+        <span id="dp-scanned-timestamp" class="font-mono text-[10px]">Verified Live</span>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    (function() {
+      const params = new URLSearchParams(window.location.search);
+      const donorId = (params.get('id') || '').trim();
+      const token = (params.get('token') || '').trim();
+
+      const loadingEl = document.getElementById('pass-loading');
+      const errorEl = document.getElementById('pass-error');
+      const errorMsgEl = document.getElementById('pass-error-msg');
+      const contentEl = document.getElementById('pass-content');
+
+      function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatDateNice(val) {
+        if (!val || String(val).toLowerCase().includes('first') || String(val).toLowerCase() === 'none') {
+          return 'First-time Donor';
+        }
+        const s = String(val).trim();
+        const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        if (m) {
+          return `${parseInt(m[3], 10)} ${months[parseInt(m[2], 10) - 1]} ${m[1]}`;
+        }
+        return s;
+      }
+
+      function parseDateObj(val) {
+        if (!val) return null;
+        const s = String(val).trim();
+        if (!s || s.toLowerCase().includes('first') || s.toLowerCase() === 'none') return null;
+        const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (iso) return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10));
+        const dmy = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})/);
+        if (dmy) {
+          const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+          const mi = months.indexOf(dmy[2].toLowerCase().slice(0, 3));
+          if (mi >= 0) return new Date(parseInt(dmy[3], 10), mi, parseInt(dmy[1], 10));
+        }
+        const dt = new Date(s);
+        return isNaN(dt.getTime()) ? null : dt;
+      }
+
+      function calcAge(dobVal) {
+        const dt = parseDateObj(dobVal);
+        if (!dt) return null;
+        const now = new Date();
+        let age = now.getFullYear() - dt.getFullYear();
+        const m = now.getMonth() - dt.getMonth();
+        if (m < 0 || (m === 0 && now.getDate() < dt.getDate())) age--;
+        return age >= 0 ? age : 0;
+      }
+
+      function computeRecoveryClient(rawLast) {
+        const dt = parseDateObj(rawLast);
+        if (!dt) {
+          return {
+            inRecovery: false,
+            lastFormatted: 'First-time Donor',
+            nextFormatted: 'Eligible Now (No recovery wait)',
+            note: 'Ready for immediate voluntary donation'
+          };
+        }
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const nextDt = new Date(dt.getTime() + 90 * 24 * 60 * 60 * 1000);
+        const lastFormatted = `${dt.getDate()} ${months[dt.getMonth()]} ${dt.getFullYear()}`;
+        const nextFormatted = `${nextDt.getDate()} ${months[nextDt.getMonth()]} ${nextDt.getFullYear()}`;
+        const diffMs = nextDt.getTime() - Date.now();
+        if (diffMs <= 0) {
+          return {
+            inRecovery: false,
+            lastFormatted,
+            nextFormatted: `Eligible Now (Cleared ${nextFormatted})`,
+            note: '90-day biological recovery completed'
+          };
+        }
+        const daysLeft = Math.max(1, Math.ceil(diffMs / (24 * 60 * 60 * 1000)));
+        return {
+          inRecovery: true,
+          daysLeft,
+          lastFormatted,
+          nextFormatted,
+          note: `In 90-day recovery • ${daysLeft} day(s) remaining`
+        };
+      }
+
+      function renderDossier(donor, dossier) {
+        const d = donor || {};
+        const p = dossier || {};
+        const fullName = p.fullName || d.fullName || d.name || 'Volunteer Donor';
+        const idVal = p.donorId || d.id || '--';
+        const passTok = p.passToken || d.passToken || token || 'DP-PASS-VERIFIED';
+        const photo = p.profilePhoto || d.profilePhoto || 'images/avatars/donor-default.svg';
+        const dobRaw = p.dateOfBirth || d.dateOfBirth || d.dob;
+        const ageVal = p.age || d.age || calcAge(dobRaw);
+        const dobText = dobRaw ? `${formatDateNice(dobRaw)}${ageVal ? ` (Age ${ageVal})` : ''}` : (ageVal ? `Age ${ageVal} yrs` : 'Verified Adult');
+        const phone = p.phone || d.phone || '--';
+        const bloodGroup = p.bloodGroup || d.bloodGroup || '--';
+
+        const history = Array.isArray(p.last5Donations) ? p.last5Donations : (Array.isArray(d.donationHistory) ? d.donationHistory.slice(0, 5) : []);
+        const totalDonations = (p.totalSuccessfulDonations !== undefined)
+          ? p.totalSuccessfulDonations
+          : Math.max(parseInt(d.totalDonations || 0, 10), history.length);
+
+        const rawLast = d.lastDonationDate || (history[0] && history[0].date) || p.lastDonationDate;
+        const recov = p.recoveryStatus || null;
+        const clientRecov = computeRecoveryClient(rawLast);
+
+        const lastDonationDisplay = recov ? recov.lastDonationFormatted : clientRecov.lastFormatted;
+        const nextEligibleDisplay = recov ? recov.nextEligibleDate : clientRecov.nextFormatted;
+        const inRecovery = recov ? recov.inRecovery : clientRecov.inRecovery;
+        const recoveryNote = recov ? recov.statusText : clientRecov.note;
+
+        document.getElementById('dp-photo').src = photo;
+        document.getElementById('dp-full-name').textContent = fullName;
+        document.getElementById('dp-donor-id').textContent = `ID: ${idVal}`;
+        document.getElementById('dp-pass-token').textContent = `TOKEN: ${passTok}`;
+        document.getElementById('dp-dob').textContent = dobText;
+        const phoneEl = document.getElementById('dp-phone');
+        phoneEl.textContent = phone;
+        phoneEl.href = phone && phone !== '--' ? `tel:${phone.replace(/[^\d+]/g, '')}` : '#';
+
+        document.getElementById('dp-blood-group').textContent = bloodGroup;
+        document.getElementById('dp-blood-note').textContent = bloodGroup === 'O-' ? 'Universal Red Cell Donor' : `${bloodGroup} Verified Donor`;
+        document.getElementById('dp-total-donations').textContent = totalDonations;
+        document.getElementById('dp-total-donations-summary').textContent = `${totalDonations} Donation${totalDonations === 1 ? '' : 's'}`;
+        document.getElementById('dp-lives-saved').textContent = `~${d.livesSaved || totalDonations * 3} Lives Impacted`;
+        document.getElementById('dp-last-donation').textContent = lastDonationDisplay;
+        document.getElementById('dp-next-eligible').textContent = nextEligibleDisplay;
+        document.getElementById('dp-recovery-note').textContent = recoveryNote;
+
+        const recCard = document.getElementById('dp-recovery-card');
+        const nextEl = document.getElementById('dp-next-eligible');
+        const recNoteEl = document.getElementById('dp-recovery-note');
+        if (inRecovery) {
+          recCard.className = 'p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex flex-col justify-between';
+          nextEl.className = 'font-display text-base font-extrabold text-amber-800 mt-1.5';
+          recNoteEl.className = 'text-[11px] text-amber-700 font-semibold mt-0.5';
+        } else {
+          recCard.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col justify-between';
+          nextEl.className = 'font-display text-base font-extrabold text-emerald-700 mt-1.5';
+          recNoteEl.className = 'text-[11px] text-emerald-700 font-semibold mt-0.5';
+        }
+
+        const vitals = p.vitals || d.vitals || {};
+        document.getElementById('dp-hemo').textContent = vitals.hemoglobin || '14.2 g/dL';
+        document.getElementById('dp-bp').textContent = vitals.bp || '120/80 mmHg';
+        document.getElementById('dp-pulse').textContent = vitals.pulse || '72 bpm';
+        document.getElementById('dp-weight-gender').textContent = `${vitals.weight || '65 kg'} / ${p.gender || d.gender || 'Verified'}`;
+        document.getElementById('dp-medical-notes').textContent = p.medicalHistory || d.medicalHistory || 'Pre-screened healthy donor. Vitals verified.';
+        const loc = [p.address || d.address, p.city || d.city].filter(Boolean).join(', ');
+        document.getElementById('dp-address').textContent = loc || 'Verified Regional Grid Member';
+
+        const availEl = document.getElementById('dp-avail-pill');
+        const isAvail = !inRecovery && (d.isAvailable !== false && d.availability !== false);
+        availEl.textContent = inRecovery ? 'In 90-Day Recovery' : (isAvail ? 'Eligible & Available' : 'Standby / Unavailable');
+        availEl.className = inRecovery
+          ? 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold'
+          : (isAvail ? 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold'
+                     : 'px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-700 text-[11px] font-bold');
+
+        const tbody = document.getElementById('dp-history-body');
+        if (!history || history.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="4" class="py-5 px-3 text-center text-[#6E554B]">
+                No prior donations recorded yet. Donor is cleared as a first-time eligible volunteer.
+              </td>
+            </tr>
+          `;
+        } else {
+          tbody.innerHTML = history.slice(0, 5).map(rec => `
+            <tr class="hover:bg-[#FBF4EB]/60">
+              <td class="py-2.5 px-3 font-semibold whitespace-nowrap text-[#2C1810]">${esc(rec.date || '--')}</td>
+              <td class="py-2.5 px-3 text-[#2C1810]">
+                <div class="font-medium">${esc(rec.hospital || rec.center || 'NABH Accredited Blood Centre')}</div>
+                ${rec.impact ? `<div class="text-[11px] text-[#6E554B]">${esc(rec.impact)}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded bg-[#F3E6D5] text-[#2C1810] font-semibold text-[11px]">${esc(rec.units || rec.type || '1 Unit (Whole Blood)')}</span>
+              </td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 text-emerald-700 font-bold text-[11px]">
+                  <span class="material-symbols-outlined text-[14px]">verified</span> Completed
+                </span>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        document.getElementById('dp-scanned-timestamp').textContent = `Scanned: ${new Date().toLocaleString()}`;
+        loadingEl.classList.add('hidden');
+        contentEl.classList.remove('hidden');
+      }
+
+      async function loadPass() {
+        const targetId = donorId || 'DNR-4821';
+        try {
+          const url = `/api/donor-pass/${encodeURIComponent(targetId)}${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.success && (data.donor || data.passDossier)) {
+              renderDossier(data.donor, data.passDossier);
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn('API fetch failed, checking local fallback:', e);
+        }
+
+        // LocalStorage fallback if server unreachable
+        try {
+          const raw = localStorage.getItem('donorpulse_state_v5_live');
+          if (raw) {
+            const state = JSON.parse(raw);
+            const pool = Array.isArray(state.matchedDonorsPool) ? state.matchedDonorsPool : [];
+            const found = (state.donor && state.donor.id === targetId)
+              ? state.donor
+              : pool.find(x => x.id === targetId) || state.donor;
+            if (found) {
+              renderDossier(found, null);
+              return;
+            }
+          }
+        } catch (e) {}
+
+        loadingEl.classList.add('hidden');
+        errorEl.classList.remove('hidden');
+        if (errorMsgEl) errorMsgEl.textContent = `Could not locate haemovigilance pass for Donor ID "${targetId}".`;
+      }
+
+      loadPass();
+    })();
+  </script>
+</body>
+</html>

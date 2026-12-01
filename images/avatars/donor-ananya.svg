@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="bg-an" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE6E6"/>
+      <stop offset="100%" stop-color="#F7D2D6"/>
+    </linearGradient>
+    <linearGradient id="shirt-an" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#BC0202"/>
+      <stop offset="100%" stop-color="#8C0303"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#bg-an)"/>
+  <circle cx="192" cy="48" r="46" fill="#FFFFFF" fill-opacity="0.32"/>
+  <!-- Back Hair -->
+  <path d="M68 95 C64 52 90 32 120 32 C150 32 176 52 172 95 L178 168 C168 176 156 172 152 162 L88 162 C84 172 72 176 62 168 Z" fill="#231917"/>
+  <!-- Shoulders -->
+  <path d="M38 240 C40 182 76 162 120 162 C164 162 200 182 202 240 Z" fill="url(#shirt-an)"/>
+  <path d="M98 162 Q120 184 142 162 L134 160 L120 174 L106 160 Z" fill="#FBF4EB"/>
+  <!-- Neck -->
+  <rect x="105" y="130" width="30" height="36" rx="13" fill="#DFA582"/>
+  <!-- Face -->
+  <path d="M83 88 C83 57 157 57 157 88 C157 122 141 141 120 141 C99 141 83 122 83 88 Z" fill="#E6B08E"/>
+  <!-- Front Hair Parting -->
+  <path d="M80 92 C82 54 106 44 126 44 C146 44 160 60 160 92 C152 72 138 64 122 60 C106 64 90 73 80 92 Z" fill="#231917"/>
+  <!-- Bindi (subtle) -->
+  <circle cx="120" cy="81" r="2" fill="#BC0202"/>
+  <!-- Eyebrows -->
+  <path d="M93 83 Q102 79 111 83" fill="none" stroke="#231917" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M129 83 Q138 79 147 83" fill="none" stroke="#231917" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Eyes -->
+  <ellipse cx="102" cy="94" rx="5.5" ry="4.5" fill="#FFFFFF"/>
+  <circle cx="102.5" cy="94" r="2.8" fill="#1D1614"/>
+  <circle cx="103.5" cy="93" r="0.9" fill="#FFFFFF"/>
+  <ellipse cx="138" cy="94" rx="5.5" ry="4.5" fill="#FFFFFF"/>
+  <circle cx="137.5" cy="94" r="2.8" fill="#1D1614"/>
+  <circle cx="138.5" cy="93" r="0.9" fill="#FFFFFF"/>
+  <!-- Nose & Smile -->
+  <path d="M120 93 L118 107 Q120 110 123 107" fill="none" stroke="#BA8160" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M108 119 Q120 128 132 119" fill="none" stroke="#9B3939" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- Stud Earrings -->
+  <circle cx="81" cy="108" r="3" fill="#F3E6D5"/>
+  <circle cx="159" cy="108" r="3" fill="#F3E6D5"/>
+</svg>

@@ -45,6 +45,7 @@
       {
         "id": "DON-8841",
         "date": "14 Jun 2026",
+        "type": "Whole Blood",
         "units": "1 Unit (Whole Blood)",
         "hospital": "Apollo Hospitals, Indiranagar",
         "verified": true,
@@ -53,12 +54,25 @@
       {
         "id": "DON-7712",
         "date": "10 Mar 2026",
+        "type": "Packed RBCs",
         "units": "1 Unit (Packed RBCs)",
         "hospital": "Manipal Blood Center, Old Airport Rd",
         "verified": true,
         "impact": "Surgical Hemostasis Support"
+      },
+      {
+        "id": "DON-6405",
+        "date": "18 Nov 2025",
+        "type": "Whole Blood",
+        "units": "1 Unit (Whole Blood)",
+        "hospital": "St. John's Medical College Blood Bank, Koramangala",
+        "verified": true,
+        "impact": "Trauma Resuscitation Support"
       }
-    ]
+    ],
+    "passToken": "DP-PASS-4821-D6A06F",
+    "dateOfBirth": "1997-04-12",
+    "profilePhoto": "images/avatars/donor-arjun.svg"
   },
   {
     "id": "D-KM-01",
@@ -102,7 +116,29 @@
       "pulse": "74 bpm",
       "weight": "68 kg"
     },
-    "donationHistory": []
+    "donationHistory": [
+      {
+        "id": "DON-8410",
+        "date": "18 May 2026",
+        "type": "Whole Blood",
+        "units": "1 Unit (Whole Blood)",
+        "hospital": "Manipal Comprehensive Blood Centre, Indiranagar",
+        "verified": true,
+        "impact": "Critical Obstetric Care"
+      },
+      {
+        "id": "DON-7092",
+        "date": "04 Jan 2026",
+        "type": "Platelets (SDP)",
+        "units": "1 Unit (Platelets SDP)",
+        "hospital": "Metro Trauma Blood Centre, Bengaluru",
+        "verified": true,
+        "impact": "Acute Dengue Recovery Support"
+      }
+    ],
+    "passToken": "DP-PASS-KM01-CE2490",
+    "dateOfBirth": "1998-08-22",
+    "profilePhoto": "images/avatars/donor-karan.svg"
   },
   {
     "id": "D-AS-01",
@@ -123,8 +159,8 @@
     "nextEligibleDate": "Eligible Now",
     "availability": true,
     "radiusMiles": 10,
-    "totalDonations": 4,
-    "livesSaved": 12,
+    "totalDonations": 6,
+    "livesSaved": 18,
     "rewardPoints": 420,
     "rewardTier": "Gold Life Saver",
     "nextTierPointsLeft": 80,
@@ -146,7 +182,65 @@
       "pulse": "70 bpm",
       "weight": "58 kg"
     },
-    "donationHistory": []
+    "donationHistory": [
+      {
+        "id": "DON-8790",
+        "date": "01 Jun 2026",
+        "type": "Platelets (SDP)",
+        "units": "1 Unit (Platelets SDP)",
+        "hospital": "Apollo Hospitals & Apex Trauma Centre, Bannerghatta",
+        "verified": true,
+        "impact": "Onco-Haematology Transfusion"
+      },
+      {
+        "id": "DON-7520",
+        "date": "18 Feb 2026",
+        "type": "Whole Blood",
+        "units": "1 Unit (Whole Blood)",
+        "hospital": "AIIMS Regional Blood Transfusion Centre",
+        "verified": true,
+        "impact": "Emergency Trauma Resuscitation"
+      },
+      {
+        "id": "DON-6318",
+        "date": "12 Oct 2025",
+        "type": "Packed RBCs",
+        "units": "1 Unit (Packed RBCs)",
+        "hospital": "Fortis Memorial Blood Centre, Bengaluru",
+        "verified": true,
+        "impact": "Post-Operative Support"
+      },
+      {
+        "id": "DON-5104",
+        "date": "05 Jun 2025",
+        "type": "Whole Blood",
+        "units": "1 Unit (Whole Blood)",
+        "hospital": "Manipal Blood Center, Old Airport Rd",
+        "verified": true,
+        "impact": "Pediatric ICU Emergency"
+      },
+      {
+        "id": "DON-4289",
+        "date": "20 Jan 2025",
+        "type": "Whole Blood",
+        "units": "1 Unit (Whole Blood)",
+        "hospital": "Apollo Hospitals, Indiranagar",
+        "verified": true,
+        "impact": "Cardiac Surgery Standby"
+      },
+      {
+        "id": "DON-3102",
+        "date": "15 Aug 2024",
+        "type": "Whole Blood",
+        "units": "1 Unit (Whole Blood)",
+        "hospital": "Metro Trauma Blood Centre",
+        "verified": true,
+        "impact": "National Blood Drive Attested"
+      }
+    ],
+    "passToken": "DP-PASS-88391",
+    "dateOfBirth": "2000-02-14",
+    "profilePhoto": "images/avatars/donor-ananya.svg"
   },
   {
     "id": "DP-2759-B",
@@ -190,7 +284,10 @@
       "bp": "116/76 mmHg",
       "pulse": "71 bpm",
       "weight": "60 kg"
-    }
+    },
+    "passToken": "DP-PASS-759B-1D3605",
+    "dateOfBirth": "1999-03-15",
+    "profilePhoto": "images/avatars/donor-priya.svg"
   },
   {
     "id": "DP-3979-B",
@@ -233,7 +330,10 @@
       "bp": "116/76 mmHg",
       "pulse": "71 bpm",
       "weight": "60 kg"
-    }
+    },
+    "passToken": "DP-PASS-979B-C89D0D",
+    "dateOfBirth": "1999-03-15",
+    "profilePhoto": "images/avatars/donor-priya.svg"
   },
   {
     "id": "DP-4096-B",
@@ -276,7 +376,10 @@
       "bp": "116/76 mmHg",
       "pulse": "71 bpm",
       "weight": "60 kg"
-    }
+    },
+    "passToken": "DP-PASS-096B-8A527B",
+    "dateOfBirth": "1999-03-15",
+    "profilePhoto": "images/avatars/donor-priya.svg"
   },
   {
     "id": "DP-7497-B",
@@ -319,7 +422,10 @@
       "bp": "120/80 mmHg",
       "pulse": "72 bpm",
       "weight": "68 kg"
-    }
+    },
+    "passToken": "DP-PASS-497B-EF0EC6",
+    "dateOfBirth": "1998-06-10",
+    "profilePhoto": "images/avatars/donor-default.svg"
   },
   {
     "id": "DP-5598-B",
@@ -362,7 +468,10 @@
       "bp": "120/80 mmHg",
       "pulse": "72 bpm",
       "weight": "68 kg"
-    }
+    },
+    "passToken": "DP-PASS-598B-A893C4",
+    "dateOfBirth": "1998-06-10",
+    "profilePhoto": "images/avatars/donor-default.svg"
   },
   {
     "id": "DP-5036-B",
@@ -405,7 +514,10 @@
       "bp": "120/80 mmHg",
       "pulse": "72 bpm",
       "weight": "68 kg"
-    }
+    },
+    "passToken": "DP-PASS-036B-258D8D",
+    "dateOfBirth": "1998-06-10",
+    "profilePhoto": "images/avatars/donor-default.svg"
   },
   {
     "id": "DP-1828-B",
@@ -448,7 +560,10 @@
       "bp": "120/80 mmHg",
       "pulse": "72 bpm",
       "weight": "68 kg"
-    }
+    },
+    "passToken": "DP-PASS-828B-FBD350",
+    "dateOfBirth": "1998-06-10",
+    "profilePhoto": "images/avatars/donor-default.svg"
   },
   {
     "id": "DP-1990-B",
@@ -491,6 +606,9 @@
       "bp": "120/80 mmHg",
       "pulse": "72 bpm",
       "weight": "68 kg"
-    }
+    },
+    "passToken": "DP-PASS-990B-97FC38",
+    "dateOfBirth": "1998-06-10",
+    "profilePhoto": "images/avatars/donor-default.svg"
   }
 ]

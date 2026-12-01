@@ -741,6 +741,7 @@ function initFormControllers() {
           city: formData.get('city')?.toString().trim() || 'Bengaluru, Karnataka',
           medicalHistory: formData.get('medicalHistory')?.toString().trim() || 'Pre-screened whole blood donor. Optimal hemoglobin 15.2 g/dL.',
           lastDonationDate: formData.get('lastDonationDate') || 'First-time Donor',
+          profilePhoto: formData.get('profilePhoto')?.toString().trim() || 'images/avatars/donor-default.svg',
           availability: formData.get('availability') === 'on' || formData.get('availability') === 'true',
           radiusMiles: parseInt(formData.get('radiusMiles') || 10, 10)
         };
@@ -836,6 +837,7 @@ function initFormControllers() {
         lastDonationDate: formData.get('lastDonationDate')?.toString().trim() || currentDonor.lastDonationDate,
         radiusMiles: parseInt(formData.get('radiusMiles') || currentDonor.radiusMiles, 10),
         medicalHistory: formData.get('medicalHistory')?.toString().trim() || currentDonor.medicalHistory,
+        profilePhoto: formData.get('profilePhoto')?.toString().trim() || currentDonor.profilePhoto || 'images/avatars/donor-default.svg',
         availability: formData.get('availability') === 'on' || formData.get('availability') === 'true' || document.getElementById('edit-donor-availability')?.checked,
         vitals: {
           hemoglobin: formData.get('vitals_hemoglobin')?.toString().trim() || (currentDonor.vitals && currentDonor.vitals.hemoglobin) || '14.8 g/dL',
@@ -3405,6 +3407,9 @@ function renderDonorDashboard() {
 
   setTextContentAll('.donor-name-display', donor.fullName);
   setTextContentAll('.donor-id-display', `ID #${donor.id}`);
+  document.querySelectorAll('.donor-avatar-img').forEach(img => {
+    img.src = donor.profilePhoto || 'images/avatars/donor-default.svg';
+  });
   setTextContentAll('.donor-blood-display', donor.bloodGroup);
   setTextContentAll('.donor-age-display', `${currentDonorAge} yrs`);
   setTextContentAll('.donor-address-display', donor.address || donor.city);
@@ -3953,6 +3958,11 @@ function populateDonorProfileForm() {
   // Locked non-editable identity fields (Full Name & Blood Group)
   const nameInput = document.getElementById('edit-donor-fullName');
   if (nameInput) nameInput.value = donor.fullName || '';
+
+  const photoPreview = document.getElementById('edit-donor-photo-preview');
+  if (photoPreview) photoPreview.src = donor.profilePhoto || 'images/avatars/donor-default.svg';
+  const photoData = document.getElementById('edit-donor-photo-data');
+  if (photoData) photoData.value = donor.profilePhoto || '';
 
   const bloodInput = document.getElementById('edit-donor-bloodGroup');
   if (bloodInput) bloodInput.value = donor.bloodGroup || '';
@@ -6476,42 +6486,155 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Escape') {
       window.closeCertificateModal();
       window.closeDonorPassQRModal();
+      if (typeof window.closeScannedDonorPopup === 'function') window.closeScannedDonorPopup();
+      if (typeof window.closeQRScannerModal === 'function') window.closeQRScannerModal();
     }
   });
 });
 
 // =====================================================================
-// UNIVERSAL HAEMOVIGILANCE DIGITAL PASS QR MODAL HANDLERS
+// DONOR PHOTOGRAPH UPLOAD & UNIQUE HAEMOVIGILANCE QR PASS ENGINE
 // =====================================================================
-window.openDonorPassQRModal = function() {
+window.handleDonorPhotoUpload = function(inputEl, previewId, hiddenInputId) {
+  if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+  const file = inputEl.files[0];
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    const img = new Image();
+    img.onload = function() {
+      const maxDim = 320;
+      let w = img.width;
+      let h = img.height;
+      if (w > h && w > maxDim) {
+        h = Math.round((h * maxDim) / w);
+        w = maxDim;
+      } else if (h > maxDim) {
+        w = Math.round((w * maxDim) / h);
+        h = maxDim;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const prev = document.getElementById(previewId);
+      if (prev) prev.src = dataUrl;
+      const hidden = document.getElementById(hiddenInputId);
+      if (hidden) hidden.value = dataUrl;
+    };
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+window.getDonorPassToken = function(donor) {
+  if (!donor) return 'DP-PASS-GUEST';
+  if (donor.passToken && String(donor.passToken).trim()) return String(donor.passToken).trim();
+  const raw = `${donor.id || 'DONOR'}|${donor.bloodGroup || ''}`;
+  let hash = 2166136261;
+  for (let i = 0; i < raw.length; i++) {
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const hex = (hash >>> 0).toString(16).toUpperCase().padStart(6, '0').slice(0, 6);
+  const shortId = String(donor.id || 'DONR').replace(/[^A-Za-z0-9]/g, '').slice(-4).toUpperCase() || 'DONR';
+  return `DP-PASS-${shortId}-${hex}`;
+};
+
+window.buildDonorPassQrUrl = function(donor, networkInfo) {
+  if (!donor) return '';
+  const token = window.getDonorPassToken(donor);
+  let origin = window.location.origin;
+  if (networkInfo && networkInfo.publicUrl) {
+    origin = networkInfo.publicUrl;
+  } else if (networkInfo && networkInfo.lanIp && networkInfo.lanIp !== '127.0.0.1' &&
+             (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    origin = `${window.location.protocol}//${networkInfo.lanIp}:${networkInfo.port || window.location.port || 3000}`;
+  }
+  return `${origin}/donor-pass.html?id=${encodeURIComponent(donor.id || '')}&token=${encodeURIComponent(token)}`;
+};
+
+function renderQrCanvasForDonor(donor, networkInfo) {
+  const canvas = document.getElementById('donor-pass-qr-canvas');
+  const qrUrl = window.buildDonorPassQrUrl(donor, networkInfo);
+  window._currentPassQrPayload = {
+    donor,
+    donorName: donor.fullName || donor.name || 'Volunteer Donor',
+    donorId: donor.id || 'DONOR-ID',
+    passToken: window.getDonorPassToken(donor),
+    bloodGroup: donor.bloodGroup || 'O-',
+    qrText: qrUrl
+  };
+
+  if (canvas && window.DonorPulseQR && typeof window.DonorPulseQR.renderToCanvas === 'function') {
+    window.DonorPulseQR.renderToCanvas(canvas, qrUrl, {
+      size: 208,
+      quietModules: 2,
+      withBloodDrop: true,
+      ecLevel: 'H'
+    });
+    const imgEl = document.getElementById('donor-pass-qr-img');
+    if (imgEl) {
+      try {
+        imgEl.src = canvas.toDataURL('image/png');
+      } catch (e) {}
+    }
+  }
+}
+
+window.openDonorPassQRModal = function(donorOverride) {
   const modal = document.getElementById('modal-donor-pass-qr');
   if (!modal) return;
 
-  const donor = window.PulseStore ? window.PulseStore.getDonor() : null;
-  const donorName = (donor && donor.fullName) ? donor.fullName : 'Volunteer Donor';
-  const bloodGroup = (donor && donor.bloodGroup) ? donor.bloodGroup : '--';
-  const hb = (donor && donor.vitals && donor.vitals.hemoglobin) ? donor.vitals.hemoglobin : '14.8 g/dL';
-  const bp = (donor && donor.vitals && donor.vitals.bp) ? donor.vitals.bp : '118/76 mmHg';
+  const donor = donorOverride || (window.PulseStore ? window.PulseStore.getDonor() : null) || {
+    id: 'DNR-4821',
+    fullName: 'Arjun Nair',
+    bloodGroup: 'O-',
+    vitals: { hemoglobin: '15.2 g/dL', bp: '118/76 mmHg' }
+  };
 
-  const metaEl = document.getElementById('pass-modal-donor-meta');
-  if (metaEl) {
-    metaEl.textContent = `Verified Donor: ${donorName} • Blood Group: ${bloodGroup} (Universal)`;
+  const donorName = donor.fullName || donor.name || 'Volunteer Donor';
+  const donorId = donor.id || 'DONOR-UNREGISTERED';
+  const passToken = window.getDonorPassToken(donor);
+  const bloodGroup = donor.bloodGroup || '--';
+  const hb = (donor.vitals && donor.vitals.hemoglobin) ? donor.vitals.hemoglobin : '14.8 g/dL';
+  const bp = (donor.vitals && donor.vitals.bp) ? donor.vitals.bp : '118/76 mmHg';
+
+  const nameEl = document.getElementById('qr-modal-donor-name');
+  if (nameEl) nameEl.textContent = donorName;
+
+  const bgEl = document.getElementById('qr-modal-blood-group');
+  if (bgEl) {
+    bgEl.textContent = bloodGroup === 'O-' ? 'O- Universal Donor' : `${bloodGroup} Verified Donor`;
   }
 
-  const bloodEl = document.getElementById('pass-modal-blood');
-  if (bloodEl) {
-    bloodEl.textContent = bloodGroup.includes('O-') ? `${bloodGroup} (Universal)` : bloodGroup;
+  const idEl = document.getElementById('qr-modal-donor-id');
+  if (idEl) {
+    idEl.textContent = `ID: ${donorId} • TOKEN: ${passToken}`;
   }
 
-  const hbEl = document.getElementById('pass-modal-hb');
-  if (hbEl) hbEl.textContent = hb;
+  const hemoEl = document.getElementById('qr-modal-hemo');
+  if (hemoEl) hemoEl.textContent = hb.includes('(') ? hb : `${hb} (Normal)`;
 
-  const bpEl = document.getElementById('pass-modal-bp');
-  if (bpEl) bpEl.textContent = bp;
+  const bpEl = document.getElementById('qr-modal-bp');
+  if (bpEl) bpEl.textContent = bp.includes('(') ? bp : `${bp} (Optimal)`;
 
-  const imgEl = document.getElementById('pass-modal-qr-img');
-  if (imgEl && !imgEl.src.includes('demo-donor-pass-qr.jpg')) {
-    imgEl.src = 'images/demo-donor-pass-qr.jpg';
+  // Render immediately using cached network info (or origin), then upgrade if LAN IP resolves
+  renderQrCanvasForDonor(donor, window._dpNetworkInfo || null);
+
+  if (!window._dpNetworkInfo && typeof fetch !== 'undefined') {
+    fetch('/api/network-info')
+      .then(r => r.ok ? r.json() : null)
+      .then(info => {
+        if (info && info.success) {
+          window._dpNetworkInfo = info;
+          if (!modal.classList.contains('hidden')) {
+            renderQrCanvasForDonor(donor, info);
+          }
+        }
+      })
+      .catch(() => {});
   }
 
   modal.classList.remove('hidden');
@@ -6527,16 +6650,370 @@ window.closeDonorPassQRModal = function() {
 };
 
 window.downloadDonorPassQR = function() {
+  const payload = window._currentPassQrPayload;
+  let dataUrl = '';
+  if (payload && window.DonorPulseQR && typeof window.DonorPulseQR.buildDownloadablePassDataUrl === 'function') {
+    dataUrl = window.DonorPulseQR.buildDownloadablePassDataUrl(payload);
+  } else {
+    const canvas = document.getElementById('donor-pass-qr-canvas');
+    dataUrl = canvas ? canvas.toDataURL('image/png') : 'images/demo-donor-pass-qr.jpg';
+  }
   const a = document.createElement('a');
-  a.href = 'images/demo-donor-pass-qr.jpg';
-  a.download = 'DonorPulse-Haemovigilance-Pass-QR.jpg';
+  a.href = dataUrl;
+  const safeId = (payload && payload.donorId) ? payload.donorId.replace(/[^A-Za-z0-9_-]/g, '') : 'Pass';
+  a.download = `DonorPulse-Haemovigilance-Pass-${safeId}.png`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
 
   if (window.showToast) {
-    window.showToast('Pass QR Downloaded', 'Digital Haemovigilance Pass saved to your device.', 'success');
+    window.showToast('Pass QR Downloaded', `Unique Haemovigilance QR Pass (${safeId}) saved to your device.`, 'success');
   }
+};
+
+// =====================================================================
+// SCANNED QR PASS VERIFICATION POP-UP & SCANNER HANDLERS
+// =====================================================================
+window.openScannedDonorPopupForCurrent = function() {
+  const payload = window._currentPassQrPayload;
+  const donor = (payload && payload.donor) || (window.PulseStore ? window.PulseStore.getDonor() : null);
+  if (donor) {
+    window.openScannedDonorPopup(donor);
+  }
+};
+
+window.openScannedDonorPopupById = async function(donorId, token) {
+  if (!donorId) return;
+  let resolvedDonor = null;
+  let resolvedDossier = null;
+
+  if (typeof fetch !== 'undefined') {
+    try {
+      const url = `/api/donor-pass/${encodeURIComponent(donorId)}${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.success) {
+          resolvedDonor = data.donor;
+          resolvedDossier = data.passDossier;
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (!resolvedDonor && window.PulseStore) {
+    const pool = window.PulseStore.getAllDonorsPool ? window.PulseStore.getAllDonorsPool() : [];
+    const cur = window.PulseStore.getDonor ? window.PulseStore.getDonor() : null;
+    if (cur && String(cur.id).toLowerCase() === String(donorId).toLowerCase()) {
+      resolvedDonor = cur;
+    } else {
+      resolvedDonor = pool.find(d => String(d.id).toLowerCase() === String(donorId).toLowerCase());
+    }
+  }
+
+  if (resolvedDonor) {
+    window.openScannedDonorPopup(resolvedDonor, resolvedDossier);
+  } else if (window.showToast) {
+    window.showToast('Pass Not Found', `No registered donor found for ID "${donorId}".`, 'error');
+  }
+};
+
+window.openScannedDonorPopup = function(donor, dossier) {
+  const modal = document.getElementById('modal-scanned-donor-profile');
+  if (!modal || !donor) return;
+
+  const d = donor;
+  const p = dossier || {};
+  const fullName = p.fullName || d.fullName || d.name || 'Volunteer Donor';
+  const donorId = p.donorId || d.id || '--';
+  const passToken = p.passToken || window.getDonorPassToken(d);
+  const photo = p.profilePhoto || d.profilePhoto || 'images/avatars/donor-default.svg';
+  const dobRaw = p.dateOfBirth || d.dateOfBirth || d.dob;
+  const calcAge = (dobRaw && typeof calculateAge === 'function') ? calculateAge(dobRaw) : null;
+  const ageVal = p.age || calcAge || d.age;
+  const dobDisplay = dobRaw
+    ? `${formatDonationDate(dobRaw)}${ageVal ? ` (Age ${ageVal} yrs)` : ''}`
+    : (ageVal ? `Age ${ageVal} yrs (DOB not on file)` : 'Verified Adult');
+  const phone = p.phone || d.phone || '--';
+  const bloodGroup = p.bloodGroup || d.bloodGroup || '--';
+
+  const rawHistory = Array.isArray(p.last5Donations)
+    ? p.last5Donations
+    : (Array.isArray(d.donationHistory) ? d.donationHistory : []);
+  const last5 = rawHistory.slice(0, 5);
+  const totalDonations = (p.totalSuccessfulDonations !== undefined)
+    ? p.totalSuccessfulDonations
+    : Math.max(parseInt(d.totalDonations || 0, 10), rawHistory.length);
+
+  const rawLastDate = d.lastDonationDate || (last5[0] && last5[0].date) || null;
+  const recovery = (typeof calculateDonationRecovery === 'function')
+    ? calculateDonationRecovery(rawLastDate)
+    : null;
+
+  const lastDonationDisplay = (p.lastDonationDate)
+    ? p.lastDonationDate
+    : (rawLastDate ? formatDonationDate(rawLastDate) : 'First-time Donor');
+
+  let nextEligibleDisplay = 'Eligible Now';
+  let recoveryNote = 'Ready for immediate voluntary donation';
+  let inRecovery = false;
+
+  if (p.recoveryStatus) {
+    inRecovery = Boolean(p.recoveryStatus.inRecovery);
+    nextEligibleDisplay = p.recoveryStatus.nextEligibleDate || 'Eligible Now';
+    recoveryNote = p.recoveryStatus.statusText || recoveryNote;
+  } else if (recovery) {
+    inRecovery = recovery.inRecovery;
+    if (recovery.inRecovery) {
+      nextEligibleDisplay = recovery.formattedNextDate;
+      recoveryNote = `In 90-day recovery • ${recovery.daysRemaining} day(s) remaining`;
+    } else if (recovery.hasDonated) {
+      nextEligibleDisplay = `Eligible Now (Cleared ${recovery.formattedNextDate})`;
+      recoveryNote = '90-day biological recovery completed';
+    } else {
+      nextEligibleDisplay = 'Eligible Now (No recovery wait)';
+      recoveryNote = 'First-time donor • Ready to donate';
+    }
+  }
+
+  const setTxt = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+
+  const photoEl = document.getElementById('scan-popup-photo');
+  if (photoEl) photoEl.src = photo;
+
+  setTxt('scan-popup-full-name', fullName);
+  setTxt('scan-popup-donor-id', `ID: ${donorId}`);
+  setTxt('scan-popup-pass-token', `TOKEN: ${passToken}`);
+  setTxt('scan-popup-dob', dobDisplay);
+
+  const phoneEl = document.getElementById('scan-popup-phone');
+  if (phoneEl) {
+    phoneEl.textContent = phone;
+    phoneEl.href = phone && phone !== '--' ? `tel:${phone.replace(/[^\d+]/g, '')}` : '#';
+  }
+
+  setTxt('scan-popup-blood-group', bloodGroup);
+  setTxt('scan-popup-blood-note', bloodGroup === 'O-' ? 'Universal Red Cell Donor' : `${bloodGroup} Verified Donor`);
+  setTxt('scan-popup-total-donations', String(totalDonations));
+  setTxt('scan-popup-total-summary', `${totalDonations} Donation${totalDonations === 1 ? '' : 's'}`);
+  setTxt('scan-popup-lives-saved', `~${d.livesSaved || totalDonations * 3} Lives Impacted`);
+  setTxt('scan-popup-last-donation', lastDonationDisplay);
+  setTxt('scan-popup-next-eligible', nextEligibleDisplay);
+  setTxt('scan-popup-recovery-note', recoveryNote);
+
+  const recCard = document.getElementById('scan-popup-recovery-card');
+  const nextEl = document.getElementById('scan-popup-next-eligible');
+  const recNoteEl = document.getElementById('scan-popup-recovery-note');
+  if (recCard && nextEl && recNoteEl) {
+    if (inRecovery) {
+      recCard.className = 'p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex flex-col justify-between';
+      nextEl.className = 'font-title-md text-base font-extrabold text-amber-800 mt-1.5';
+      recNoteEl.className = 'text-[11px] text-amber-700 font-semibold mt-0.5';
+    } else {
+      recCard.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col justify-between';
+      nextEl.className = 'font-title-md text-base font-extrabold text-emerald-700 mt-1.5';
+      recNoteEl.className = 'text-[11px] text-emerald-700 font-semibold mt-0.5';
+    }
+  }
+
+  const vitals = p.vitals || d.vitals || {};
+  setTxt('scan-popup-hemo', vitals.hemoglobin || '14.2 g/dL');
+  setTxt('scan-popup-bp', vitals.bp || '120/80 mmHg');
+  setTxt('scan-popup-pulse', vitals.pulse || '72 bpm');
+  setTxt('scan-popup-weight-gender', `${vitals.weight || '65 kg'} / ${p.gender || d.gender || 'Verified'}`);
+  setTxt('scan-popup-medical-notes', p.medicalHistory || d.medicalHistory || 'Pre-screened healthy donor. Clinical vitals within healthy standard range.');
+  const locStr = [p.address || d.address, p.city || d.city].filter(Boolean).join(', ');
+  setTxt('scan-popup-address', locStr || 'Verified Regional Grid Member');
+
+  const availPill = document.getElementById('scan-popup-avail-pill');
+  if (availPill) {
+    const isAvail = !inRecovery && (d.isAvailable !== false && d.availability !== false);
+    availPill.textContent = inRecovery ? 'In 90-Day Recovery' : (isAvail ? 'Eligible & Available' : 'Standby / Unavailable');
+    availPill.className = inRecovery
+      ? 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold'
+      : (isAvail ? 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold'
+                 : 'px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-700 text-[11px] font-bold');
+  }
+
+  const extLink = document.getElementById('scan-popup-external-link');
+  if (extLink) {
+    extLink.href = `donor-pass.html?id=${encodeURIComponent(donorId)}&token=${encodeURIComponent(passToken)}`;
+  }
+
+  const tbody = document.getElementById('scan-popup-history-body');
+  if (tbody) {
+    if (last5.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-5 px-3 text-center text-on-surface-variant">
+            No prior donations recorded yet. Donor is cleared as a first-time eligible volunteer.
+          </td>
+        </tr>
+      `;
+    } else {
+      tbody.innerHTML = last5.map(rec => `
+        <tr class="hover:bg-surface-container-low/60">
+          <td class="py-2.5 px-3 font-semibold whitespace-nowrap text-on-surface">${escapeHtml(rec.date || '--')}</td>
+          <td class="py-2.5 px-3 text-on-surface">
+            <div class="font-medium">${escapeHtml(rec.hospital || rec.center || 'NABH Accredited Blood Centre')}</div>
+            ${rec.impact ? `<div class="text-[11px] text-on-surface-variant">${escapeHtml(rec.impact)}</div>` : ''}
+          </td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-semibold text-[11px]">${escapeHtml(rec.units || rec.type || '1 Unit (Whole Blood)')}</span>
+          </td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">
+            <span class="inline-flex items-center gap-1 text-emerald-700 font-bold text-[11px]">
+              <span class="material-symbols-outlined text-[14px]">verified</span> Completed
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+};
+
+window.closeScannedDonorPopup = function() {
+  const modal = document.getElementById('modal-scanned-donor-profile');
+  if (modal) {
+    modal.classList.add('hidden');
+    const passModal = document.getElementById('modal-donor-pass-qr');
+    if (!passModal || passModal.classList.contains('hidden')) {
+      document.body.style.overflow = '';
+    }
+  }
+};
+
+// =====================================================================
+// IN-APP QR SCANNER MODAL (CAMERA + IMAGE UPLOAD + URL/ID VERIFICATION)
+// =====================================================================
+window.openQRScannerModal = function() {
+  const modal = document.getElementById('modal-qr-scanner');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+};
+
+window.closeQRScannerModal = function() {
+  if (window._qrCameraTimer) {
+    clearInterval(window._qrCameraTimer);
+    window._qrCameraTimer = null;
+  }
+  if (window._qrMediaStream) {
+    window._qrMediaStream.getTracks().forEach(t => t.stop());
+    window._qrMediaStream = null;
+  }
+  const video = document.getElementById('qr-scanner-video');
+  const placeholder = document.getElementById('qr-scanner-placeholder');
+  if (video) {
+    video.srcObject = null;
+    video.classList.add('hidden');
+  }
+  if (placeholder) placeholder.classList.remove('hidden');
+  const modal = document.getElementById('modal-qr-scanner');
+  if (modal) modal.classList.add('hidden');
+  document.body.style.overflow = '';
+};
+
+window.processScannedQRPayload = function(rawValue) {
+  const val = String(rawValue || '').trim();
+  if (!val) return;
+  let targetId = val;
+  let targetToken = '';
+
+  if (val.includes('donor-pass') || val.includes('id=')) {
+    try {
+      const qIndex = val.indexOf('?');
+      const qs = qIndex >= 0 ? val.slice(qIndex + 1) : val;
+      const sp = new URLSearchParams(qs);
+      targetId = sp.get('id') || targetId;
+      targetToken = sp.get('token') || '';
+    } catch (e) {}
+  }
+
+  window.closeQRScannerModal();
+  window.openScannedDonorPopupById(targetId, targetToken);
+};
+
+window.startCameraQRScan = async function() {
+  const video = document.getElementById('qr-scanner-video');
+  const placeholder = document.getElementById('qr-scanner-placeholder');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (window.showToast) window.showToast('Camera Unavailable', 'Use Upload QR Image or enter the Donor ID below.', 'warning');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    window._qrMediaStream = stream;
+    if (video) {
+      video.srcObject = stream;
+      video.classList.remove('hidden');
+      await video.play();
+    }
+    if (placeholder) placeholder.classList.add('hidden');
+
+    if ('BarcodeDetector' in window) {
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      window._qrCameraTimer = setInterval(async () => {
+        if (!video || video.readyState < 2) return;
+        try {
+          const codes = await detector.detect(video);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            window.processScannedQRPayload(codes[0].rawValue);
+          }
+        } catch (e) {}
+      }, 300);
+    } else if (window.showToast) {
+      window.showToast('Camera Active', 'Browser BarcodeDetector unsupported — upload saved QR image or enter ID below.', 'info');
+    }
+  } catch (err) {
+    if (window.showToast) window.showToast('Camera Permission Denied', 'Please allow camera access or upload a saved QR image.', 'error');
+  }
+};
+
+window.handleQRImageUploadScan = function(inputEl) {
+  if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+  const file = inputEl.files[0];
+  if ('BarcodeDetector' in window) {
+    const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+    const img = new Image();
+    img.onload = async function() {
+      try {
+        const codes = await detector.detect(img);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          window.processScannedQRPayload(codes[0].rawValue);
+          return;
+        }
+      } catch (e) {}
+      if (window.showToast) {
+        window.showToast('QR Could Not Be Decoded', 'Try clearer image or enter the Donor ID shown on the pass.', 'warning');
+      }
+    };
+    img.src = URL.createObjectURL(file);
+  } else {
+    // Filename fallback if BarcodeDetector API unavailable
+    const m = file.name.match(/(DNR-\d+|D-[A-Z]+-\d+|DP-\d+-[A-Z0-9]+)/i);
+    if (m) {
+      window.processScannedQRPayload(m[1]);
+    } else if (window.showToast) {
+      window.showToast('Manual Verification Ready', 'Enter the Donor ID printed under the QR code below.', 'info');
+    }
+  }
+};
+
+window.verifyDonorPassInput = function() {
+  const inp = document.getElementById('qr-manual-lookup-input');
+  const val = inp ? inp.value.trim() : '';
+  if (!val) {
+    if (window.showToast) window.showToast('Enter Donor ID', 'Please enter a Donor ID or scanned pass URL.', 'warning');
+    return;
+  }
+  window.processScannedQRPayload(val);
 };
 
 /**
